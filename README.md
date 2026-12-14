@@ -4,7 +4,7 @@ This Rust backend detects USB family candidates for the reflecta RPS 10M and Pac
 
 ## Install with SilverCraft
 
-In SilverCraft 0.1.2 or later, open **Scanner drivers…** and select **reflecta RPS 10M** to install or update the worker. [Driver releases](https://github.com/Maierhofer-Technology/reflecta-rps10m/releases) contain workers for Intel and ARM on macOS, Windows, and Linux, plus a `SHA256SUMS` file. The driver version is independent of the app version. See the [0.2.0 release notes](docs/releases/v0.2.0.md) for the new controls and their limits. Older clients can continue to use their existing protocol 1 commands.
+In SilverCraft 0.1.2 or later, open **Scanner drivers…** and select **reflecta RPS 10M** to install or update the worker. [Driver releases](https://github.com/Maierhofer-Technology/reflecta-rps10m/releases) contain workers for Intel and ARM on macOS, Windows, and Linux, plus a `SHA256SUMS` file. The driver version is independent of the app version. See the [infrared profile](docs/releases/v0.2.0.md) and [0.2.1 release notes](docs/releases/v0.2.1.md) for controls and limits. Older clients can continue to use their existing protocol 1 commands.
 
 ## Build from source
 
@@ -21,7 +21,7 @@ cargo run --locked --example descriptors
 
 Discovery only reads the system inventory. The descriptor example opens matching devices to obtain their standard USB configuration descriptors. It neither claims an interface nor issues a vendor command. Access to an open device depends on the platform and its driver binding. [nusb platform notes](https://docs.rs/nusb/)
 
-The **Native scanner workers** workflow uses the shared interface from the pinned SilverCraft snapshot. To publish, create a `v<version>` tag matching the driver version in `Cargo.toml`, select that tag in the workflow dispatch, and enable `publish_release`. Include the matching release notes in `docs/releases/v<version>.md`. The workflow tests all six targets and verifies the uploaded asset digests before publishing the draft. If uploading fails, rerun the failed job of the same workflow run so it can resume its draft.
+The **Native scanner workers** workflow uses the shared interface from the pinned SilverCraft snapshot. When starting a run, select `macos-15` (default) or `macos-26` for `macos_arm_runner`. Only the Apple silicon build uses that selection. To publish, create a `v<version>` tag matching the driver version in `Cargo.toml`, select that tag in the workflow dispatch, and enable `publish_release`. Include the matching release notes in `docs/releases/v<version>.md`. The workflow tests all six targets and verifies the uploaded asset digests before publishing the draft. If uploading fails, rerun the failed job of the same workflow run so it can resume its draft.
 
 ## Device evidence
 
@@ -58,7 +58,7 @@ The native five-byte probe reached the bulk read and observed completion status 
 
 ## Infrared strip capture
 
-To build 0.2.0, use the [pinned scanner-interface source](https://github.com/Maierhofer-Technology/SilverCraft/tree/2bdc67bddb183ddad46715761dfd1b0b97037013/drivers/scanner-interface) as the sibling crate. An older standalone checkout can have the same version string while missing `RawFrame::with_infrared` and `infrared_samples`. Build against the pinned source in a separate directory if you need to retain that checkout.
+To build 0.2.x, use the [pinned scanner-interface source](https://github.com/Maierhofer-Technology/SilverCraft/tree/2bdc67bddb183ddad46715761dfd1b0b97037013/drivers/scanner-interface) as the sibling crate. An older standalone checkout can have the same version string while missing `RawFrame::with_infrared` and `infrared_samples`. Build against the pinned source in a separate directory if you need to retain that checkout.
 
 `--infrared-controls` describes one fixed RGB16 + IR16 profile at 1,250 ppi, 100% relative exposure and absolute focus 1. This offline query is separate from the unchanged RGB-only `--capture-controls` response. Only a client that explicitly requests protocol 1 operation `{"command":"capture_infrared_strip"}` can receive this profile. It takes no parameters. It requires a stationary, settled filmstrip and verifies focus on the same relative index before a single exposure. No slide, left-exit, film transport or automatic retry is available through this command.
 
@@ -66,7 +66,7 @@ The capture header contains `infrared_samples` only for this operation. Its valu
 
 ## Capture controls
 
-Run `silvercraft-reflecta-rps10m --capture-controls` to print the worker's JSON capabilities without accessing USB. Worker 0.2.0 retains the following RGB-only combinations from 0.1.2. Each preserves RGB16 samples.
+Run `silvercraft-reflecta-rps10m --capture-controls` to print the worker's JSON capabilities without accessing USB. Worker 0.2.x retains the following RGB-only combinations from 0.1.2. Each preserves RGB16 samples.
 
 | Carrier | Resolution | Dimensions | Relative RGB exposure | Focus |
 | --- | ---: | --- | --- | --- |
