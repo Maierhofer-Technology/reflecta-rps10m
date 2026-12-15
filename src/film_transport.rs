@@ -126,7 +126,7 @@ pub(crate) fn require_loaded_status(status: &[u8; 8]) -> io::Result<()> {
     if crate::worker::requires_restart(status) {
         return Err(io::Error::new(
             io::ErrorKind::InvalidData,
-            "Unverified reflecta film state (0x4d). Once idle, restart the scanner and reconnect it. Check the strip position before continuing.",
+            "Unverified reflecta film state (0x4d). Once idle, clear the left exit before restarting. The scanner can eject the strip. Reload, reconnect and check alignment.",
         ));
     }
     if crate::worker::is_loaded_strip(status) {

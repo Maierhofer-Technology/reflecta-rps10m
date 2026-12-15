@@ -140,3 +140,9 @@ advance and alignment while retaining current-frame acquisition. The
 off-by-one difference in the two terminal indices rules out a fixed
 frame number. These trials do not establish the meaning of every bit,
 remaining film length, or behavior with long trailers and unusual cuts.
+
+The operator reports automatic ejection through the left exit at
+restart. After the interrupted high-resolution trial the device moved
+to a new USB address. The reloaded strip reported relative index 0,
+although it had been at 5 before the restart. Recheck the film, the
+device identity and optical alignment before requesting another scan.

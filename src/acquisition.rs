@@ -333,7 +333,7 @@ fn acquire_image_bytes(
             ));
         }
         return Err(io::Error::other(
-            "The reflecta rejected scan start (0x1b, status 0x02). No retry. Once idle, restart the scanner and reconnect it. Check the strip before scanning.",
+            "The reflecta rejected scan start (0x1b, status 0x02). No retry. Once idle, clear the left exit before restarting. The scanner can eject the strip. Reload, reconnect and check alignment.",
         ));
     }
     expect_status(0x1b, start, 0x00)?;
