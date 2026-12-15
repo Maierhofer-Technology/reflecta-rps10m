@@ -140,6 +140,15 @@ pub(crate) fn require_loaded_status(status: &[u8; 8]) -> io::Result<()> {
     ))
 }
 
+pub(crate) fn check_automatic_step(status: &[u8; 8], expected_index: Option<u8>) -> io::Result<()> {
+    if expected_index.is_some() && crate::worker::possible_strip_end(status) {
+        return Err(io::Error::other(
+            "Possible end of the strip. Check the last frame before moving.",
+        ));
+    }
+    Ok(())
+}
+
 fn check_start(status: &[u8; 8], direction: FilmDirection) -> io::Result<()> {
     require_loaded_status(status)?;
     if direction.target_index(status[2]).is_none() {
@@ -169,6 +178,7 @@ fn move_strip_from(
     use FilmTransportError::MovementNotRequested;
     let initial = read_film_status(usb).map_err(MovementNotRequested)?;
     check_start(&initial, direction).map_err(MovementNotRequested)?;
+    check_automatic_step(&initial, expected_index).map_err(MovementNotRequested)?;
     if let Some(expected) = expected_index
         && initial[2] != expected
     {
@@ -187,6 +197,7 @@ fn move_strip_from(
     wait_until_ready(usb).map_err(MovementNotRequested)?;
     let before = read_film_status(usb).map_err(MovementNotRequested)?;
     check_start(&before, direction).map_err(MovementNotRequested)?;
+    check_automatic_step(&before, expected_index).map_err(MovementNotRequested)?;
     if before[2] != initial[2] {
         return Err(MovementNotRequested(io::Error::new(
             io::ErrorKind::InvalidData,
@@ -344,6 +355,19 @@ mod tests {
         assert_eq!(usb.motion_count(), 1);
         assert_eq!(usb.commands[4], [0xd1, 0, 0, 0, 4, 0, 5, 1, 0, 1]);
     }
+    #[test]
+    fn possible_end_blocks_an_automatic_step_before_and_after_preparation() {
+        for stage in [0, 1] {
+            let mut usb = Fake::new();
+            usb.readings[stage] = [0, 0, 0, 1, 30, 0, 0x35, 0];
+            assert!(matches!(
+                move_strip_from(&mut usb, FilmDirection::Next, Some(0)),
+                Err(FilmTransportError::MovementNotRequested(_))
+            ));
+            assert_eq!(usb.motion_count(), 0);
+        }
+    }
+
     #[test]
     fn guarded_advance_refuses_a_stale_index_before_preparation_or_motion() {
         for raw in [

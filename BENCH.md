@@ -123,3 +123,20 @@ In the first physical manual-focus capture, the scanner reported position 1 befo
 The native manual capture checks the reported focus after settling and before starting optics, then again after the last image transfer. Both readings must match the request and relative strip index for `matched_before_and_after()` to return true. A pre-scan mismatch prevents exposure. An unavailable or different post-scan position is reported alongside the completed image. Bench confirmation of these readbacks establishes two observation times. Use a fine-detail test target to evaluate sharpness at different settings.
 
 A cold restart on this Intel Mac left the bridge without an active USB configuration. SilverCraft checked its unique advertised layout, set configuration 1, then identified the device and reported the loaded strip at index 0. On this unit an eight-step fine movement produced a 48–49 pixel displacement of the same photographic edge at 1250 ppi. The next full frame step preserved fine registration. A manual setting of 15 was read back before the optical capture; the scanner returned to position 0 after capture. Preserve both observations with the file.
+
+## December 15, 2026 · possible end of strip
+
+On the RPS 10M, firmware 1.70, a three-exposure 35 mm color negative with
+leader reported DD byte 6 as 0x0d, 0x0d, 0x1d, 0x15, 0x35 at positions
+0–4. A six-exposure monochrome negative without that leader reported
+0x0d, 0x0d, 0x1d, 0x1d, 0x15, 0x35 at positions 0–5. The operator
+identified the last complete photograph independently on each strip.
+0x35 was stable before and after the last scan in both runs. Neither
+run advanced beyond the last image. Manual ejection of the first strip
+returned the exact empty state 00 00 04 03 1e 00 24 00 twice.
+
+Treat 0x35 on a settled loaded strip as a reason to block automatic
+advance and alignment while retaining current-frame acquisition. The
+off-by-one difference in the two terminal indices rules out a fixed
+frame number. These trials do not establish the meaning of every bit,
+remaining film length, or behavior with long trailers and unusual cuts.

@@ -60,7 +60,11 @@ pub fn is_mounted_slide(status: &[u8; 8]) -> bool {
 pub fn is_empty_gate(status: &[u8; 8]) -> bool {
     matches!(
         *status,
-        EMPTY_STATUS | EMPTY_AFTER_SCAN_STATUS | E3_EMPTY_STATUS | E3_17_EMPTY_STATUS
+        EMPTY_STATUS
+            | EMPTY_AFTER_SCAN_STATUS
+            | E3_EMPTY_STATUS
+            | E3_17_EMPTY_STATUS
+            | [0, 0, 4, 3, 30, 0, 0x24, 0]
     )
 }
 
@@ -77,6 +81,12 @@ pub fn is_loaded_strip(status: &[u8; 8]) -> bool {
         *status,
         INSERTED_STRIP_07 | FOCUSED_STRIP_07 | INSERTED_STRIP_17 | FOCUSED_STRIP_17
     ) || matches!(status, [0, 0, _, focus, 30, 0, flags, 0 | 1] if *focus <= 30 && flags & !0x38 == 0x05)
+}
+
+/// Observed on the last full exposure of two differently cut strips. The
+/// film is still loaded and can be imaged. Do not infer a remaining count.
+pub fn possible_strip_end(status: &[u8; 8]) -> bool {
+    is_loaded_strip(status) && status[6] == 0x35
 }
 
 /// Relative index only when the complete status matches a settled strip.
@@ -446,6 +456,28 @@ fn capture_reply(capture: CurrentFrame) -> (Reply, Option<RawFrame>) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn last_image_is_loaded_and_distinct_from_the_ejected_strip() {
+        for index in [4, 5] {
+            for focus in [0, 1, 8, 30] {
+                let current = [0, 0, index, focus, 30, 0, 0x35, 0];
+                assert_eq!(settled_strip_index(&current), Some(index));
+                assert!(possible_strip_end(&current));
+                assert!(!is_empty_gate(&current));
+                for flags in [0x05, 0x0d, 0x1d, 0x15, 0x24, 0x4d] {
+                    let mut other = current;
+                    other[6] = flags;
+                    assert!(!possible_strip_end(&other));
+                }
+            }
+        }
+        let empty = [0, 0, 4, 3, 30, 0, 0x24, 0];
+        assert!(is_empty_gate(&empty));
+        assert!(!possible_strip_end(&empty));
+        assert!(!is_loaded_strip(&empty));
+        assert!(!is_empty_gate(&[0, 0, 5, 3, 30, 0, 0x24, 0]));
+    }
 
     #[test]
     fn strip_classification_excludes_other_known_gates_and_unsettled_flags() {
