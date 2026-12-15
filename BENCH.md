@@ -93,6 +93,19 @@ For an optical comparison, record the starting position of a known strip in the 
 
 On December 14, 2026, following the mounted slide session, a freshly loaded strip twice returned `00 00 00 00 1e 00 0d 17`. Three readings after a focus request of 1 returned `00 00 00 01 1e 00 0d 17`. The driver recognizes these two exact additional responses at index zero. The last byte had also been `17` with the slide inserted and removed. Its meaning is unknown. A different focus, flag or index with this final byte requires a separate observation.
 
+### December 15, 2026 — strip insertion and focus
+
+The operator confirmed the leader of the same Kodak Gold strip at relative index 0 on one reflecta RPS 10M running firmware 1.70. Each status query returned eight `DD` bytes, shown here in hexadecimal. Times are CET.
+
+| Observation | DD response | Result |
+| --- | --- | --- |
+| Standalone status at 13:38:56, 13:40:22, 13:40:23 and 13:44:50 | `00 00 00 00 1e 00 0d 07` | Index 0, focus 0 |
+| Readback after one `D1` focus request for position 1, then two standalone checks one second apart | `00 00 00 01 1e 00 0d 07` | Index 0, focus 1 on all three readings |
+
+The first test worker rejected the unfamiliar focus readback. The operator checked the status without repeating the focus request. No film movement or exposure was requested in this check. Focus positions and strip indices are device counts. These observations establish no physical distance or sharpness.
+
+Version 0.2.1-dev.1 accepts only these two complete additional strip responses. The meaning of the final byte remains unknown. Neither reading establishes a later index, the number of frames remaining, or a physical end-of-strip indicator.
+
 For a strip series test, confirm the number of available frames and path clearance at the gate. Record the settled relative index before each capture at 1,250 ppi and 100% relative exposure. Verify the saved TIFF and confirm the same index again before calling `advance_from` with that index. The new operation uses the measured Next sequence. Synthetic fixtures cover a stale initial index, an index change during preparation, one confirmed advance, an unchanged index, and a disconnect after submission. Confirm the neighboring index and physical placement before continuing. The observed flags do not establish the remaining frame count. Never repeat an unconfirmed step automatically.
 
 ## Fine positioning

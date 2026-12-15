@@ -30,6 +30,10 @@ pub const E3_EMPTY_STATUS: [u8; 8] = [0, 0, 0xe3, 0, 0x50, 0, 0, 7];
 pub const E3_17_MOUNTED_STATUS: [u8; 8] = [0, 0, 0xe3, 0, 0x50, 0, 1, 0x17];
 pub const E3_17_MOUNTED_AFTER_SCAN_STATUS: [u8; 8] = [0, 0, 0xe3, 3, 0x50, 0, 1, 0x17];
 pub const E3_17_EMPTY_STATUS: [u8; 8] = [0, 0, 0xe3, 0, 0x50, 0, 0, 0x17];
+/// Observed at relative index zero only, before focus or movement.
+const INSERTED_STRIP_07: [u8; 8] = [0, 0, 0, 0, 30, 0, 0x0d, 7];
+/// The same strip after one focus request at the original relative index.
+const FOCUSED_STRIP_07: [u8; 8] = [0, 0, 0, 1, 30, 0, 0x0d, 7];
 /// A newly inserted strip after the E3/17 slide session. No later index implied.
 const INSERTED_STRIP_17: [u8; 8] = [0, 0, 0, 0, 30, 0, 0x0d, 0x17];
 /// The same strip after an explicit focus request of 1, at relative index 0.
@@ -69,8 +73,10 @@ pub fn requires_restart(status: &[u8; 8]) -> bool {
 /// The index is relative. Bits 0 and 2 indicate medium and strip carrier. The
 /// remaining measured flags vary independently with the strip position.
 pub fn is_loaded_strip(status: &[u8; 8]) -> bool {
-    matches!(*status, INSERTED_STRIP_17 | FOCUSED_STRIP_17)
-        || matches!(status, [0, 0, _, focus, 30, 0, flags, 0 | 1] if *focus <= 30 && flags & !0x38 == 0x05)
+    matches!(
+        *status,
+        INSERTED_STRIP_07 | FOCUSED_STRIP_07 | INSERTED_STRIP_17 | FOCUSED_STRIP_17
+    ) || matches!(status, [0, 0, _, focus, 30, 0, flags, 0 | 1] if *focus <= 30 && flags & !0x38 == 0x05)
 }
 
 /// Relative index only when the complete status matches a settled strip.
@@ -458,25 +464,30 @@ mod tests {
     }
 
     #[test]
-    fn strip_with_final_byte_17_requires_the_exact_observed_profile() {
-        let observed = [0, 0, 0, 0, 30, 0, 0x0d, 0x17];
-        assert_eq!(settled_strip_index(&observed), Some(0));
-        assert!(!is_mounted_slide(&observed));
-        assert!(!is_empty_gate(&observed));
-        for index in 0..7 {
-            for value in 0..=u8::MAX {
-                let mut other = observed;
-                other[index] = value;
-                assert_eq!(
-                    is_loaded_strip(&other),
-                    other == observed || other == [0, 0, 0, 1, 30, 0, 0x0d, 0x17]
-                );
+    fn special_strip_readings_require_the_exact_observed_profiles() {
+        let readings = [
+            [0, 0, 0, 0, 30, 0, 0x0d, 7],
+            [0, 0, 0, 1, 30, 0, 0x0d, 7],
+            [0, 0, 0, 0, 30, 0, 0x0d, 0x17],
+            [0, 0, 0, 1, 30, 0, 0x0d, 0x17],
+        ];
+        for observed in readings {
+            assert_eq!(settled_strip_index(&observed), Some(0));
+            assert!(!is_mounted_slide(&observed));
+            assert!(!is_empty_gate(&observed));
+            for index in 0..observed.len() {
+                for value in 0..=u8::MAX {
+                    let mut other = observed;
+                    other[index] = value;
+                    // Replacing the final byte alone can restore a legacy profile.
+                    let legacy = index == 7 && matches!(value, 0 | 1);
+                    assert_eq!(
+                        settled_strip_index(&other),
+                        (legacy || readings.contains(&other)).then_some(0),
+                        "{other:02x?}"
+                    );
+                }
             }
-        }
-        for tail in [7, 0x16, 0x18] {
-            let mut other = observed;
-            other[7] = tail;
-            assert_eq!(settled_strip_index(&other), None);
         }
     }
 

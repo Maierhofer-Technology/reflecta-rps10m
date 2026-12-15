@@ -372,6 +372,27 @@ mod tests {
     }
 
     #[test]
+    fn inserted_strip_07_does_not_authorize_an_unknown_preparation_readback() {
+        for (focus, tail) in [(1, 0), (1, 1), (1, 7), (2, 7)] {
+            let mut usb = Fake::new();
+            usb.readings[0] = [0, 0, 0, 0, 30, 0, 0x0d, 7];
+            usb.readings[1] = [0, 0, 0, focus, 30, 0, 0x0d, tail];
+            usb.readings[2] = [0, 0, 1, 0, 30, 0, 0x0d, 0];
+            let result = move_strip_from(&mut usb, FilmDirection::Next, Some(0));
+            if focus == 2 {
+                assert!(matches!(
+                    result,
+                    Err(FilmTransportError::MovementNotRequested(_))
+                ));
+                assert_eq!(usb.motion_count(), 0);
+            } else {
+                assert!(result.unwrap().expected_index_reported());
+                assert_eq!(usb.motion_count(), 1);
+            }
+        }
+    }
+
+    #[test]
     fn guarded_advance_uses_the_measured_sequence_once_even_if_unconfirmed() {
         for (next, disconnected) in [(1, false), (0, false), (1, true)] {
             let mut usb = Fake::new();
