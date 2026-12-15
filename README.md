@@ -64,6 +64,14 @@ To build 0.2.0, use the [pinned scanner-interface source](https://github.com/Mai
 
 The capture header contains `infrared_samples` only for this operation. Its value is 2,122,900. The payload contains the original interleaved RGB16LE plane followed by one complete IR16LE plane. Both grids have 1,775 × 1,196 samples per channel. An infrared client must verify the presence of the extra plane. The measured grids have the same dimensions, but full-field optical registration remains unverified. See the [infrared bench notes](BENCH.md#infrared-strip-capture).
 
+## High-resolution strip capture
+
+The 0.3.0 development worker adds a separate, offline `--high-resolution-strip-controls` query. Profile version 1 describes one full-frame, stationary RGB16 strip capture at 5,000 ppi, 100% relative exposure and absolute focus 1 or 8. The existing `--capture-controls` and `--infrared-controls` queries are unchanged.
+
+Check `worker::high_resolution_strip_index` against a fresh status. Only the exact [measured start state](BENCH.md#high-resolution-strip-capture) at relative index 0 qualifies. In protocol 1 use an explicit operation such as `{"command":"capture_high_resolution_strip","expected_index":0,"focus":8}`. The worker checks the gate twice, verifies focus before exposure and requires the same position with focus 0 afterward. Preserve both focus readings and the original request. The operation has no transport, crop, infrared, or automatic retry.
+
+Use `Capture::decode_high_resolution_strip` with the requested index and focus to verify the response. Allow for the JSON header plus 203,827,104 bytes of RGB16LE data and several minutes of capture time. After any error inspect the film and scanner before issuing a new request.
+
 ## Capture controls
 
 Run `silvercraft-reflecta-rps10m --capture-controls` to print the worker's JSON capabilities without accessing USB. Worker 0.2.0 retains the following RGB-only combinations from 0.1.2. Each preserves RGB16 samples.

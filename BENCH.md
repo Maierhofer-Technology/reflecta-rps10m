@@ -146,3 +146,32 @@ restart. After the interrupted high-resolution trial the device moved
 to a new USB address. The reloaded strip reported relative index 0,
 although it had been at 5 before the restart. Recheck the film, the
 device identity and optical alignment before requesting another scan.
+
+## High-resolution strip capture
+
+On December 15, 2026, an isolated native Rust test on an RPS 10M with
+firmware 1.70 first attempted a full-field 5,000 ppi RGB16 strip capture
+at relative index 5. After about 130 seconds a READ command (0x08)
+received status 0x08 instead of 0x01. The test stopped without replay
+or a TIFF. The failing block was not recorded.
+
+After restart and reinsertion, two stationary passes on the same frame
+started at exact DD status `00 00 00 00 1e 00 0d 17`. The test read
+this status before and after setup, requested absolute focus once,
+then checked that only byte 3 changed to the requested value. Each
+pass used one optical start, 100% relative exposure, no film movement
+and a 150 ms pause after each of 57 completed image blocks.
+
+| Requested focus | Before exposure | After capture | Relative index before and after | Duration |
+|---|---|---|---|---|
+| 1 | 1 | 0 | 0 | 267.5 s |
+| 8 | 8 | 0 | 0 | 273.5 s |
+
+Both passes returned 7,101 × 4,784 pixels and 7,101 shading columns.
+Each TIFF was decoded and all 101,913,552 RGB16 samples matched its
+acquisition buffer. The original DD status returned after each pass.
+The timing and starting position both changed after the failed trial.
+These observations cannot establish the cause of the busy response,
+the best focus setting, or the physical registration of shading columns.
+Other strip positions, partial scans and infrared at this resolution
+remain unverified.
